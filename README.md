@@ -33,5 +33,4 @@ https://raw.githubusercontent.com/AtmoOmen/DalamudPlugins/main/pluginmaster.json
 | [VFXEditorCN](https://github.com/AtmoOmen/VFXEditor-CN) | [ocealot](https://github.com/0ceal0t) | 7.5 | 游戏内视觉效果、动画与音频编辑插件 | 适配国服, 基本完全汉化 |
 | [Character Data Sync X](https://github.com/AtmoOmen/Dalamud.CharacterSync) | [goat](https://github.com/goaaats), [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 将你的主角色数据安全地同步到其他角色上 | 基于主库完全重写, 完全汉化 |
 | [HaselDebug](https://github.com/AtmoOmen/HaselDebug) | [Haselnussbomber](https://github.com/Haselnussbomber) | 7.5 | 多功能开发用工具箱 | 适配国服 |
-| [Raphael.Dalamud](https://github.com/Dalamud-DailyRoutines/Raphael.Dalamud) | - | 7.5 | 生产求解器 Raphael 的 Dalamud 包装 | -
-| [DCTravelerX](https://github.com/Dalamud-DailyRoutines/DCTraveler) | [Loskh](https://github.com/Loskh) | 7.5 | 国服游戏内跨大区插件 | 代码清理, 兼容 DR
+| [Raphael.Dalamud](https://github.com/Dalamud-DailyRoutines/Raphael.Dalamud) | - | 7.5 | 生产求解器 Raphael 的 Dalamud 包装 | - |
