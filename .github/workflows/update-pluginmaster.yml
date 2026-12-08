@@ -69,3 +69,8 @@ jobs:
           git -C "${TARGET_WORKTREE}" add pluginmaster.json
           git -C "${TARGET_WORKTREE}" commit -m "chore: 自动更新 pluginmaster 版本与下载链接"
           git -C "${TARGET_WORKTREE}" push --force origin "HEAD:${TARGET_BRANCH}"
+
+  sync-r2:
+    needs: update-pluginmaster
+    uses: ./.github/workflows/sync-r2.yml
+    secrets: inherit

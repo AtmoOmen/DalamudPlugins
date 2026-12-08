@@ -1,0 +1,71 @@
+name: 同步 R2 静态分发
+
+on:
+  workflow_call:
+    inputs:
+      force_recheck:
+        description: 强制重新校验并上传所有安装包与图标
+        type: boolean
+        required: false
+        default: false
+      force_purge:
+        description: 强制刷新 pluginmaster.json 边缘缓存
+        type: boolean
+        required: false
+        default: false
+  workflow_dispatch:
+    inputs:
+      force_recheck:
+        description: 强制重新校验并上传所有安装包与图标
+        type: boolean
+        required: false
+        default: false
+      force_purge:
+        description: 强制刷新 pluginmaster.json 边缘缓存
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: sync-r2
+  cancel-in-progress: false
+
+jobs:
+  sync-r2:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出 master 分支脚本
+        uses: actions/checkout@v5
+
+      - name: 检出 main 分支清单
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main-branch
+
+      - name: 设置 Python 环境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: python -m pip install --quiet boto3
+
+      - name: 同步资产与清单到 R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          CF_PURGE_API_TOKEN: ${{ secrets.CF_PURGE_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          args=(--pluginmaster main-branch/pluginmaster.json)
+          if [ "${{ inputs.force_recheck }}" = "true" ]; then
+            args+=(--force-recheck)
+          fi
+          if [ "${{ inputs.force_purge }}" = "true" ]; then
+            args+=(--force-purge)
+          fi
+          python scripts/sync_r2.py "${args[@]}"

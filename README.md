@@ -7,7 +7,7 @@
 **Cloudflare 加速链接**
 
 ```
-https://gh.atmoomen.top/raw.githubusercontent.com/AtmoOmen/DalamudPlugins/main/pluginmaster.json
+https://plugins.atmoomen.top/pluginmaster.json
 ```
 
 **原始链接**
