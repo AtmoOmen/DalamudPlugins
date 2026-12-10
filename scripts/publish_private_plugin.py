@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,8 +17,11 @@ IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
 
 def run_cmd(args: list[str], cwd: Path | None = None) -> str:
+    resolved = shutil.which(args[0])
+    if resolved is None:
+        raise RuntimeError(f"Executable not found in PATH: {args[0]}")
     result = subprocess.run(
-        args,
+        [resolved, *args[1:]],
         cwd=str(cwd) if cwd else None,
         text=True,
         encoding="utf-8",
