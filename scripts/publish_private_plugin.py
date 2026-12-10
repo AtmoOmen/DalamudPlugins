@@ -213,9 +213,10 @@ def push_main_manifest(
 
     with tempfile.TemporaryDirectory(prefix="pluginmaster-worktree-") as tmp_dir:
         worktree_dir = Path(tmp_dir) / "main"
+        tmp_branch = f"publish-main-{worktree_dir.parent.name}"
         run_cmd(["git", "-C", str(repo_dir), "worktree", "add", "--detach", str(worktree_dir)])
         try:
-            run_cmd(["git", "-C", str(worktree_dir), "checkout", "--orphan", "main"])
+            run_cmd(["git", "-C", str(worktree_dir), "checkout", "--orphan", tmp_branch])
             run_cmd(["git", "-C", str(worktree_dir), "rm", "-rf", "--ignore-unmatch", "."])
             manifest_file = worktree_dir / "pluginmaster.json"
             manifest_file.write_bytes(new_content.encode("utf-8"))
@@ -227,6 +228,11 @@ def push_main_manifest(
         finally:
             subprocess.run(
                 ["git", "-C", str(repo_dir), "worktree", "remove", "--force", str(worktree_dir)],
+                capture_output=True,
+                text=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(repo_dir), "branch", "-D", tmp_branch],
                 capture_output=True,
                 text=True,
             )
