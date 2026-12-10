@@ -1,6 +1,11 @@
 name: 同步 R2 静态分发
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - pluginmaster.json
   workflow_call:
     inputs:
       force_recheck:
@@ -37,6 +42,8 @@ jobs:
     steps:
       - name: 检出 master 分支脚本
         uses: actions/checkout@v5
+        with:
+          ref: master
 
       - name: 检出 main 分支清单
         uses: actions/checkout@v5
@@ -61,7 +68,7 @@ jobs:
           CF_PURGE_API_TOKEN: ${{ secrets.CF_PURGE_API_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          args=(--pluginmaster main-branch/pluginmaster.json)
+          args=(--pluginmaster main-branch/pluginmaster.json --rules .github/plugin-release-rules.json)
           if [ "${{ inputs.force_recheck }}" = "true" ]; then
             args+=(--force-recheck)
           fi

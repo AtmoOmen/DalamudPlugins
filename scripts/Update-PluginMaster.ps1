@@ -389,6 +389,14 @@ foreach ($item in $selectedItems) {
             $rule = $ruleLookup[$internalName]
         }
 
+        if ($null -ne $rule) {
+            $distribution = [string](Get-ObjectPropertyValue -InputObject $rule -PropertyName "distribution")
+            if (-not [string]::IsNullOrWhiteSpace($distribution) -and $distribution.Trim().ToLowerInvariant() -eq "r2") {
+                Write-Host "已跳过 R2 直传分发插件 $internalName"
+                continue
+            }
+        }
+
         $repoUrl = [string](Get-ObjectPropertyValue -InputObject $plugin -PropertyName "RepoUrl")
         $repoSlug = Get-RepoSlugFromUrl -RepoUrl $repoUrl
         $tagPrefix = $null

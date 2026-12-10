@@ -4,16 +4,8 @@
 
 ## 链接
 
-**Cloudflare 加速链接**
-
 ```
 https://plugins.atmoomen.top/pluginmaster.json
-```
-
-**原始链接**
-
-```
-https://raw.githubusercontent.com/AtmoOmen/DalamudPlugins/main/pluginmaster.json
 ```
 
 **Daily Routines Discord**
@@ -25,7 +17,7 @@ https://raw.githubusercontent.com/AtmoOmen/DalamudPlugins/main/pluginmaster.json
 
 | 名称      | 原作者      | 游戏版本 | 描述 | 备注 |
 |----------|----------|----------|----------|----------|
-| [Daily Routines](https://github.com/Dalamud-DailyRoutines) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 一些自动化小工具合集 | **个人编写** |
+| [Daily Routines](https://info.atmoomen.top) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 一些自动化小工具合集 | **个人编写** |
 | [Untarnished Heart](https://github.com/AtmoOmen/UntarnishedHeart) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 自动化 T 职副本场次成就刷取工具 | **个人编写** |
 | [EdgeTTS.Dalamud](https://github.com/AtmoOmen/EdgeTTS.Dalamud) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 自然语言合成文本转语音 | **个人编写** |
 | [vnavmesh](https://github.com/AtmoOmen/ffxiv_navmesh-cn) | [veyn](https://github.com/awgil) | 7.5 | 自动寻路 | 适配国服, 部分汉化 |

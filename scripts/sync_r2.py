@@ -149,11 +149,27 @@ def fetch_url_with_retries(
     raise RuntimeError(f"Failed fetching {url} after {attempts} attempts: {last_error}")
 
 
+def load_rules(path: Path | None) -> dict[str, dict[str, Any]]:
+    if path is None or not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rules: dict[str, dict[str, Any]] = {}
+    for item in data.get("plugins", []) or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("internalName", "")).strip()
+        if name:
+            rules[name] = item
+    return rules
+
+
 def sync_releases(
     s3: Any,
     bucket: str,
     entries: list[dict[str, Any]],
     existing_keys: set[str],
+    cdn_base_url: str,
+    rules_by_name: dict[str, dict[str, Any]],
     force_recheck: bool,
 ) -> set[str]:
     referenced_keys: set[str] = set()
@@ -169,14 +185,26 @@ def sync_releases(
             continue
         processed.add(key)
 
-        if key in existing_keys and not force_recheck:
-            print(f"[skip] {key} already exists in R2")
-            continue
-
         source_url = (
             str(entry.get("DownloadLinkInstall", "")).strip()
             or str(entry.get("DownloadLinkUpdate", "")).strip()
         )
+        rule = rules_by_name.get(internal_name, {})
+        is_r2_direct = (
+            str(rule.get("distribution", "")).strip().lower() == "r2"
+            or source_url.startswith(f"{cdn_base_url}/")
+        )
+
+        if is_r2_direct:
+            if key not in existing_keys:
+                raise RuntimeError(f"R2 direct release object missing in bucket: {key}")
+            print(f"[verify] {key} present in R2 (direct)")
+            continue
+
+        if key in existing_keys and not force_recheck:
+            print(f"[skip] {key} already exists in R2")
+            continue
+
         print(f"[sync] Downloading {source_url} -> {key}")
         status, _, body = fetch_url_with_retries(source_url)
         if status != 200 or not body:
@@ -300,22 +328,29 @@ def build_cdn_manifest(
     return (json.dumps(rewritten, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def purge_manifest_cache(zone_id: str, token: str, manifest_url: str) -> None:
-    payload = json.dumps({"files": [manifest_url]}).encode("utf-8")
-    req = urllib.request.Request(
-        f"https://api.cloudflare.com/client/v4/zones/{zone_id}/purge_cache",
-        data=payload,
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        result = json.loads(resp.read().decode("utf-8"))
-    if not result.get("success"):
-        raise RuntimeError(f"Cloudflare purge_cache failed: {result}")
-    print(f"[purged] {manifest_url}")
+def purge_cache_urls(zone_id: str, token: str, urls: list[str]) -> None:
+    deduped = list(dict.fromkeys(url for url in urls if url))
+    if not deduped:
+        return
+
+    for idx in range(0, len(deduped), 30):
+        batch = deduped[idx : idx + 30]
+        payload = json.dumps({"files": batch}).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://api.cloudflare.com/client/v4/zones/{zone_id}/purge_cache",
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        if not result.get("success"):
+            raise RuntimeError(f"Cloudflare purge_cache failed: {result}")
+        for url in batch:
+            print(f"[purged] {url}")
 
 
 def reconcile_retention(
@@ -325,13 +360,26 @@ def reconcile_retention(
     referenced_keys: set[str],
     state: dict[str, Any],
     now: datetime,
-) -> None:
+    rules_by_name: dict[str, dict[str, Any]],
+    cdn_base_url: str,
+) -> list[str]:
     unreferenced: dict[str, str] = state.setdefault("unreferencedSince", {})
     for key in referenced_keys:
         unreferenced.pop(key, None)
 
+    purged_urls: list[str] = []
     cutoff = now - timedelta(days=RETENTION_DAYS)
     for key in sorted(existing_keys - referenced_keys):
+        if key.startswith("releases/"):
+            parts = key.split("/", 2)
+            plugin_name = parts[1] if len(parts) >= 2 else ""
+            if bool(rules_by_name.get(plugin_name, {}).get("immediatePurge", False)):
+                s3.delete_object(Bucket=bucket, Key=key)
+                unreferenced.pop(key, None)
+                purged_urls.append(f"{cdn_base_url}/{key}")
+                print(f"[deleted-immediate] unreferenced object {key}")
+                continue
+
         since_raw = unreferenced.get(key)
         if not since_raw:
             unreferenced[key] = now.isoformat()
@@ -347,10 +395,13 @@ def reconcile_retention(
         if stale_key not in existing_keys:
             unreferenced.pop(stale_key, None)
 
+    return purged_urls
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Dalamud pluginmaster and assets to R2")
     parser.add_argument("--pluginmaster", required=True, help="Path to source pluginmaster.json")
+    parser.add_argument("--rules", default="", help="Path to plugin-release-rules.json")
     parser.add_argument("--force-recheck", action="store_true", help="Re-download and re-upload all assets")
     parser.add_argument("--force-purge", action="store_true", help="Force manifest upload and CDN cache purge")
     args = parser.parse_args()
@@ -364,6 +415,7 @@ def main() -> int:
     cdn_base_url = os.environ.get("CDN_BASE_URL", "https://plugins.atmoomen.top").strip().rstrip("/")
 
     entries = load_pluginmaster(Path(args.pluginmaster))
+    rules_by_name = load_rules(Path(args.rules) if args.rules else None)
     s3 = create_s3_client(account_id, access_key, secret_key)
 
     raw_state = r2_get_bytes(s3, bucket, META_STATE_KEY)
@@ -379,6 +431,8 @@ def main() -> int:
         bucket=bucket,
         entries=entries,
         existing_keys=existing_releases,
+        cdn_base_url=cdn_base_url,
+        rules_by_name=rules_by_name,
         force_recheck=args.force_recheck,
     )
     icon_map, referenced_icons = sync_icons(
@@ -393,6 +447,7 @@ def main() -> int:
     manifest_bytes = build_cdn_manifest(entries, cdn_base_url, icon_map)
     current_manifest = r2_get_bytes(s3, bucket, PLUGINMASTER_KEY)
 
+    purge_urls: list[str] = []
     if current_manifest != manifest_bytes or args.force_recheck or args.force_purge:
         s3.put_object(
             Bucket=bucket,
@@ -402,20 +457,26 @@ def main() -> int:
             CacheControl=MANIFEST_CACHE_CONTROL,
         )
         print(f"[uploaded] {PLUGINMASTER_KEY} ({len(manifest_bytes)} bytes)")
-        purge_manifest_cache(zone_id, purge_token, f"{cdn_base_url}/{PLUGINMASTER_KEY}")
+        purge_urls.append(f"{cdn_base_url}/{PLUGINMASTER_KEY}")
     else:
         print(f"[skip] {PLUGINMASTER_KEY} unchanged")
 
     referenced_all = referenced_releases | referenced_icons
     existing_all = existing_releases | existing_icons
-    reconcile_retention(
-        s3=s3,
-        bucket=bucket,
-        existing_keys=existing_all,
-        referenced_keys=referenced_all,
-        state=state,
-        now=datetime.now(timezone.utc),
+    purge_urls.extend(
+        reconcile_retention(
+            s3=s3,
+            bucket=bucket,
+            existing_keys=existing_all,
+            referenced_keys=referenced_all,
+            state=state,
+            now=datetime.now(timezone.utc),
+            rules_by_name=rules_by_name,
+            cdn_base_url=cdn_base_url,
+        )
     )
+    if purge_urls:
+        purge_cache_urls(zone_id, purge_token, purge_urls)
 
     active_icon_ids = {
         f"{str(e['InternalName']).strip()}|{str(e.get('IconUrl', '')).strip()}"
