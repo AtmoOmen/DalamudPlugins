@@ -1,11 +1,6 @@
 name: 同步 R2 静态分发
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - pluginmaster.json
   workflow_call:
     inputs:
       force_recheck:

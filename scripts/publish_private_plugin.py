@@ -225,6 +225,8 @@ def push_main_manifest(
             run_cmd(["git", "-C", str(worktree_dir), "commit", "-m", commit_msg])
             run_cmd(["git", "-C", str(worktree_dir), "push", "--force", "origin", "HEAD:main"])
             print(f"[git] Pushed origin/main: {commit_msg}")
+            run_cmd(["gh", "workflow", "run", "sync-r2.yml", "--ref", "master"], cwd=repo_dir)
+            print("[gh] Triggered sync-r2.yml on master")
         finally:
             subprocess.run(
                 ["git", "-C", str(repo_dir), "worktree", "remove", "--force", str(worktree_dir)],
