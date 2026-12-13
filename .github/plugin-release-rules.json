@@ -1,9 +1,0 @@
-{
-  "plugins": [
-    {
-      "internalName": "DailyRoutines",
-      "distribution": "r2",
-      "immediatePurge": true
-    }
-  ]
-}
