@@ -15,7 +15,7 @@ https://plugins.atmoomen.top/pluginmaster.json
 | [Daily Routines](https://info.atmoomen.top) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 自动化与易用性改动合集 | **个人编写** |
 | [Untarnished Heart](https://github.com/AtmoOmen/UntarnishedHeart) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 自动化副本刷取工具 | **个人编写** |
 | [EdgeTTS.Dalamud](https://github.com/AtmoOmen/EdgeTTS.Dalamud) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 自然语言合成文本转语音 | **个人编写** |
-| [vnavmesh](https://github.com/AtmoOmen/ffxiv_navmesh-cn) | [veyn](https://github.com/awgil) | 7.5 | 自动寻路。 | 适配国服，完全重写 |
+| [Navex](https://github.com/AtmoOmen/Navex) | [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 自动寻路与避障导航引擎 | **个人编写** |
 | [GatherBuddyReborn](https://github.com/AtmoOmen/GatherBuddyReborn) | [Ottermandias](https://github.com/Ottermandias)， [CombatReborn](https://github.com/FFXIV-CombatReborn) | 7.5 | Gather Buddy 自动采集版 | 适配国服 |
 | [Character Data Sync X](https://github.com/AtmoOmen/Dalamud.CharacterSync) | [goat](https://github.com/goaaats), [AtmoOmen](https://github.com/AtmoOmen) | 7.5 | 将你的主角色数据安全地同步到其他角色上 | 基于主库完全重写，完全汉化 |
 | [HaselDebug](https://github.com/AtmoOmen/HaselDebug) | [Haselnussbomber](https://github.com/Haselnussbomber) | 7.5 | 多功能开发用工具箱 | 适配国服 |
